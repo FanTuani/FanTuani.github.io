@@ -651,7 +651,7 @@ function showCode(code){
   };
   cloudBody.querySelector('[data-finish]').onclick=()=>{sessionStorage.removeItem('math2.cloud.newcode.'+identity.id);closeCloud();};
 }
-function showLogin(recover=false){
+function showLogin(recover=false,registeredName=''){
   const hasLocal=!identity && keys.some(k=>localStorage.getItem(localPrefix+k)!==null);
   panel('<form id="cloud-login"><label>'+(recover?'恢复码<input name="code" required autocomplete="off" maxlength="48">':'昵称<input name="nickname" required maxlength="32" autocomplete="nickname">')+'</label>'+
     (hasLocal?'<label class="cloud-check"><input type="checkbox" name="importOld"'+(recover?'':' checked')+'>导入本机记录</label>':'')+
@@ -662,11 +662,25 @@ function showLogin(recover=false){
     const code=recover?form.elements.code.value.replace(/[\s-]/g,'').toLowerCase():
       (sessionStorage.getItem('math2.cloud.creating')||newCode());
     if(!/^[0-9a-f]{32}$/.test(code))throw Error('请检查恢复码');
-    const name=recover?'':form.elements.nickname.value.trim();
+    const name=recover?registeredName:form.elements.nickname.value.trim();
     if(!recover&&!name)throw Error('请输入昵称');
     const importOld=Boolean(form.elements.importOld?.checked);
     if(!recover)sessionStorage.setItem('math2.cloud.creating',code);
-    const data=await api(recover?'recover':'create',{code,name});
+    let data;
+    try{
+      data=await api(recover?'recover':'create',{code,name});
+    }catch(error){
+      if(!recover && error.status===409){
+        sessionStorage.removeItem('math2.cloud.creating');
+        if(error.message==='该昵称已注册，请使用恢复码登录'){
+          showLogin(true,name);
+          cloudError.textContent='“'+name+'”已注册，请输入恢复码。';
+          requestAnimationFrame(()=>cloudBody.querySelector('[name=code]')?.focus());
+          return;
+        }
+      }
+      throw error;
+    }
     const imported=importOld?keys.map(k=>[k,readRecord(k)]).filter(([,value])=>value!==null):[];
     if(!recover)sessionStorage.setItem('math2.cloud.newcode.'+data.id,code);
     sessionStorage.removeItem('math2.cloud.creating');
