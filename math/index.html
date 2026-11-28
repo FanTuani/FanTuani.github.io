@@ -300,6 +300,32 @@ main.matrix-scroll{width:100%;max-width:1440px;margin-inline:auto}
   #record-editor .total-form input{font-size:16px}
 }
 
+.rec-flags,.rec-bulk{display:flex;gap:8px;margin-top:12px}
+.rec-flags button,.rec-bulk button{
+  display:flex;align-items:center;justify-content:center;gap:7px;flex:1;
+  min-height:36px;padding:6px 10px;border:1px solid #526174;border-radius:6px;
+  background:transparent;color:var(--text);font:inherit;font-size:13px
+}
+.rec-flags [data-flag=careless]{--accent:#ffd394}
+.rec-flags [data-flag=learned]{--accent:#9edcff}
+.rec-flags button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 13%,#202b38);color:var(--accent);border-color:var(--accent)}
+#record-editor .rec-flags button[aria-pressed=true]:not(:focus-visible){outline:none}
+.rec-bulk button{justify-content:space-between;background:#263e39;color:#abebd2;border-color:#40665c;font-weight:600}
+.rec-bulk small{font:inherit;font-size:12px;font-variant-numeric:tabular-nums}
+.rec-bulk button:disabled{opacity:.5}
+.rec-undo{border:0;background:transparent;color:#abebd2;font:inherit;padding:6px}
+.rec-icon,.rec-badge{display:inline-block;width:8px;height:8px;flex:none;pointer-events:none}
+.rec-icon.careless,.rec-badge.careless{background:#ffd394;clip-path:polygon(0 0,100% 0,0 100%)}
+.rec-icon.learned,.rec-badge.learned{background:#9edcff;border-radius:50%}
+.record-matrix .rec-cell{position:relative}
+.rec-badge{position:absolute;top:1px;width:clamp(4px,23%,9px);height:auto;aspect-ratio:1}
+.rec-badge.careless{left:1px;background:linear-gradient(135deg,#ffd394 50%,#503817 51%)}
+.rec-badge.learned{right:1px;border:1px solid #234761}
+@media(max-width:600px){
+  .record-matrix .rec-cell::after{inset:-5px 0}
+  .rec-flags button,.rec-bulk button{min-height:40px}
+}
+
 /* Direct manipulation feedback stays local to the control being used. */
 :is(.rec-cell,.record-total,#record-editor button,#cloud-open,#cloud-dialog button):active{
   filter:brightness(1.15)
@@ -362,6 +388,29 @@ results.addEventListener('click',event=>{
 });
 const recordPrefix='math2.standalone-record.v1.';
 const recordUndo=[];
+const recordFlags={careless:'粗心',learned:'已学会'};
+function activeFlags(key){
+  return Object.keys(recordFlags).filter(flag=>readRecord(flag+'-'+key)==='1');
+}
+function writeRecord(key,value,kind){
+  setScore(key,value,kind);
+}
+// Keep a batch as one undo step, including any successful writes before a storage failure.
+function applyRecordChanges(target,title,updates,kind='edit'){
+  const step={target,title,kind,changes:[]};
+  let complete=true;
+  try{
+    for(const [key,value] of updates){
+      const previous=readRecord(key);
+      if(previous===value)continue;
+      writeRecord(key,value,kind);
+      step.changes.push({key,previous,value});
+    }
+  }catch{complete=false;}
+  if(step.changes.length)recordUndo.push(step);
+  if(!complete)recordNotice.textContent='存储失败，已保存 '+step.changes.length+' 项';
+  return complete;
+}
 const recordColors={green:'#55b393',yellow:'#e2bc59',red:'#df666b'};
 const recordNames={green:'绿色',yellow:'黄色',red:'红色'};
 const recordEditor=document.querySelector('#record-editor');
@@ -373,7 +422,7 @@ function isObjective(key){
 function readRecord(key){
   try{
     const stored=storedScore(key);
-    if(!key.startsWith('total-') && isObjective(key) && Number(stored)>0)return String(practiceText[key].points);
+    if(Number(stored)>0 && entriesByKey.has(key) && isObjective(key))return String(practiceText[key].points);
     return stored;
   }catch{return null;}
 }
@@ -395,8 +444,10 @@ function recordCell(p,q){
   const pending=manual && isObjective(key);
   const fill=!pending && (hasScore || manual)?recordColor(value,points):'';
   const mark=pending?'?':manual?({green:'●',yellow:'▲',red:'◆'})[value]:hasScore?(value==='0'?'✓':'−'+value):q.position;
-  const label=titleText(p,q)+'，'+points+' 分，'+(pending?'旧颜色记录，待确认分数':manual?recordNames[value]+'标记':hasScore?'扣 '+value+' 分':'未记录');
-  return '<button type="button" class="cell rec-cell" data-record="'+key+'" '+(fill?'style="--record-fill:'+fill+'" data-filled':'')+' title="'+label+'" aria-label="'+label+'">'+mark+'</button>';
+  const flags=activeFlags(key);
+  const badges=flags.map(flag=>'<i aria-hidden="true" class="rec-badge '+flag+'"></i>').join('');
+  const label=titleText(p,q)+'，'+points+' 分，'+(pending?'旧颜色记录，待确认分数':manual?recordNames[value]+'标记':hasScore?'扣 '+value+' 分':'未记录')+flags.map(flag=>'，'+recordFlags[flag]).join('');
+  return '<button type="button" class="cell rec-cell" data-record="'+key+'" '+(fill?'style="--record-fill:'+fill+'" data-filled':'')+' title="'+label+'" aria-label="'+label+'">'+mark+badges+'</button>';
 }
 function recordTotal(paper){
   let score=0, scored=0, marked=false, maximum=0;
@@ -439,17 +490,17 @@ function editTotal(button){
   const year=button.dataset.total;
   const key='total-'+year;
   const previous=readRecord(key);
-  recordEditor.innerHTML='<header><strong id="record-heading">'+year+' 年总分</strong><span>逐题累计 '+button.dataset.sum+' 分</span></header><form class="total-form"><input aria-label="手填总分" type="number" min="0" max="'+button.dataset.max+'" step="any" placeholder="0–'+button.dataset.max+'"><button type="submit">保存</button></form><footer><button class="rec-clear" type="button">恢复逐题合计</button></footer>';
+  const yearKeys=Array.from(entriesByKey.keys()).filter(k=>k.startsWith(year+'-'));
+  const unmarked=()=>yearKeys.filter(k=>readRecord(k)===null && !activeFlags(k).length);
+  const count=unmarked().length;
+  const latest=recordUndo.at(-1);
+  const canUndo=latest?.kind==='fill' && latest.target===key;
+  recordEditor.innerHTML='<header><strong id="record-heading">'+year+' 年总分</strong><span>逐题累计 '+button.dataset.sum+' 分</span></header><form class="total-form"><input aria-label="手填总分" type="number" min="0" max="'+button.dataset.max+'" step="any" placeholder="0–'+button.dataset.max+'"><button type="submit">保存</button></form><div class="rec-bulk"><button type="button" data-fill-year '+(count?'':'disabled')+'>未标记补满分 <small>'+count+' 题</small></button></div><footer>'+(canUndo?'<button type="button" class="rec-undo">撤销补全</button>':'')+'<button class="rec-clear" type="button">恢复逐题合计</button></footer>';
   const input=recordEditor.querySelector('input');
   input.value=previous??(button.textContent==='-'?'':button.textContent);
   function commit(value){
     if(readRecord(key)!==previous){dismissRecord();refreshWorkspaceData();recordNotice.textContent='总分已更新，请重新编辑';return;}
-    if(value!==previous){
-      try{
-        setScore(key,value);
-      }catch{recordNotice.textContent='保存失败，请检查本机存储';return;}
-      recordUndo.push({key,value,previous,title:year+' 年总分'});
-    }
+    if(!applyRecordChanges(key,year+' 年总分',[[key,value]]))return;
     dismissRecord();
     refreshRecordedScore(key);
     recordNotice.textContent=year+' 年 · '+(value===null?'已恢复逐题合计':'已保存总分');
@@ -459,9 +510,21 @@ function editTotal(button){
     commit(input.value===''?null:String(input.valueAsNumber));
   };
   recordEditor.querySelector('.rec-clear').onclick=()=>commit(null);
+  recordEditor.querySelector('[data-fill-year]').onclick=()=>{
+    const blanks=unmarked();
+    dismissRecord();
+    const saved=applyRecordChanges(key,year+' 年补全',blanks.map(k=>[k,'0']),'fill');
+    refreshRecordedScore(key);
+    if(saved)recordNotice.textContent=year+' 年 · 已补全 '+blanks.length+' 题';
+  };
+  if(canUndo)recordEditor.querySelector('.rec-undo').onclick=()=>{dismissRecord();undoRecord();};
   positionRecordEditor(button);
-  input.focus({preventScroll:true});
-  input.select();
+  if(matchMedia('(pointer: coarse)').matches){
+    recordEditor.querySelector('[data-fill-year]:enabled, .rec-clear').focus({preventScroll:true});
+  }else{
+    input.focus({preventScroll:true});
+    input.select();
+  }
 }
 function dismissRecord(){
   if(recordEditor.matches(':popover-open'))recordEditor.hidePopover();
@@ -478,12 +541,11 @@ function saveRecord(key,value){
     recordNotice.textContent='本题满分 '+points+' 分，请重新选择扣分';
     return false;
   }
-  const previous=readRecord(key);
-  if(previous!==value){
-    try{
-      setScore(key,value);
-    }catch{recordNotice.textContent='保存失败，请检查本机存储';return false;}
-    recordUndo.push({key,previous,value});
+  const updates=[[key,value]];
+  if(value===null)for(const flag of activeFlags(key))updates.push([flag+'-'+key,null]);
+  if(!applyRecordChanges(key,practiceQuestionTitle(entriesByKey.get(key)),updates)){
+    refreshWorkspaceData();
+    return false;
   }
   dismissRecord();
   refreshRecordedScore(key);
@@ -493,14 +555,18 @@ function saveRecord(key,value){
 function undoRecord(){
   const last=recordUndo.pop();
   if(!last)return;
-  if(readRecord(last.key)!==last.value){recordNotice.textContent='此题记录已更新，已保留最新修改';}
-  else{
-    try{
-      setScore(last.key,last.previous);
-      refreshRecordedScore(last.key);
-      recordNotice.textContent='已撤销 · '+(last.title??practiceQuestionTitle(entriesByKey.get(last.key)));
-    }catch{recordUndo.push(last);recordNotice.textContent='撤销失败，请检查本机存储';}
+  let skipped=0;
+  while(last.changes.length){
+    const change=last.changes.at(-1);
+    if(readRecord(change.key)!==change.value)skipped++;
+    else{
+      try{writeRecord(change.key,change.previous);}
+      catch{recordUndo.push(last);refreshWorkspaceData();recordNotice.textContent='撤销失败，请检查本机存储';return;}
+    }
+    last.changes.pop();
   }
+  refreshRecordedScore(last.target);
+  recordNotice.textContent='已撤销 · '+last.title+(skipped?'，已保留其他修改':'');
 }
 function activateRecord(button){
   const key=button.dataset.record;
@@ -510,7 +576,9 @@ function activateRecord(button){
   const losses=objective?[0,points]:Array.from({length:points+1},(_,i)=>i);
   const choices=losses.map(i=>'<button data-loss="'+i+'" aria-pressed="'+(String(i)===value)+'" style="--swatch:'+recordColor(String(i),points)+'">'+(i?'−'+i:'满分')+'</button>').join('');
   const colors=objective?'':'仅标颜色 '+Object.entries(recordNames).map(([name,label])=>'<button class="record-dot" data-loss="'+name+'" style="--swatch:'+recordColors[name]+'" title="'+label+'" aria-label="仅标'+label+'" aria-pressed="'+(value===name)+'"></button>').join('');
-  recordEditor.innerHTML='<header><strong id="record-heading">'+practiceQuestionTitle(entry)+'</strong><span>满分 '+points+' 分</span></header><div class="rec-topic">'+entry.q.topic+'</div><div class="rec-presets'+(objective?' rec-binary':'')+'">'+choices+'</div><footer>'+colors+'<button class="rec-clear" data-loss="clear">清除记录</button></footer>';
+  const flags=activeFlags(key);
+  const toggles=Object.entries(recordFlags).map(([flag,name])=>'<button type="button" data-flag="'+flag+'" aria-pressed="'+flags.includes(flag)+'"><i aria-hidden="true" class="rec-icon '+flag+'"></i>'+name+'</button>').join('');
+  recordEditor.innerHTML='<header><strong id="record-heading">'+practiceQuestionTitle(entry)+'</strong><span>满分 '+points+' 分</span></header><div class="rec-topic">'+entry.q.topic+'</div><div class="rec-presets'+(objective?' rec-binary':'')+'">'+choices+'</div><div class="rec-flags" role="group" aria-label="错题标记">'+toggles+'</div><footer>'+colors+'<button class="rec-clear" data-loss="clear">清除记录</button></footer>';
   positionRecordEditor(button);
   (recordEditor.querySelector('[aria-pressed=true]')||recordEditor.querySelector('button')).focus({preventScroll:true});
 }
@@ -525,11 +593,23 @@ function positionRecordEditor(button){
   recordEditor.classList.add('record-enter');
 }
 recordEditor.addEventListener('click',event=>{
+  const toggle=event.target.closest('[data-flag]');
+  if(toggle){
+    const field=toggle.dataset.flag+'-'+recordKey;
+    const value=readRecord(field)==='1'?null:'1';
+    if(applyRecordChanges(recordKey,practiceQuestionTitle(entriesByKey.get(recordKey)),[[field,value]])){
+      toggle.setAttribute('aria-pressed',String(value!==null));
+      const cell=results.querySelector('[data-record="'+recordKey+'"]');
+      const {p,q}=entriesByKey.get(recordKey);
+      if(cell)cell.outerHTML=recordCell(p,q);
+    }
+    return;
+  }
   const button=event.target.closest('[data-loss]');
   if(button)saveRecord(recordKey,button.dataset.loss);
 });
 document.addEventListener('keydown',event=>{
-  if(view==='records' && !recordEditor.matches(':popover-open') && recordUndo.length &&
+  if(view==='records' && !document.querySelector("dialog[open]") && !recordEditor.matches(':popover-open') && recordUndo.length &&
       (event.metaKey || event.ctrlKey) && !event.shiftKey && event.key.toLowerCase()==='z'){
     event.preventDefault();
     undoRecord();
@@ -551,7 +631,8 @@ for(const key of Object.keys(sessionStorage)){
 const identityKey='math2.cloud.identity.v2';
 const localPrefix='math2.standalone-record.v1.';
 const cloudEntry=(id,key)=>'math2.cloud.v2.'+id+'.'+key;
-const keys=[...entriesByKey.keys(),...Array.from(papers.keys(),year=>'total-'+year)];
+const questionKeys=Array.from(entriesByKey.keys());
+const keys=[...questionKeys,...Object.keys(recordFlags).flatMap(flag=>questionKeys.map(key=>flag+'-'+key)),...Array.from(papers.keys(),year=>'total-'+year)];
 const cloudButton=document.querySelector('#cloud-open');
 const cloudDialog=document.querySelector('#cloud-dialog');
 const cloudBody=document.querySelector('#cloud-body');
@@ -568,11 +649,11 @@ function cached(key,id=identity.id){
 function storedScore(key){
   return identity?cached(key).value:localStorage.getItem(localPrefix+key);
 }
-function setScore(key,value){
+function setScore(key,value,kind){
   if(identity){
     if(!sameId(identity.id))throw Error('账号已切换');
     const previous=cached(key);
-    localStorage.setItem(cloudEntry(identity.id,key),JSON.stringify({...previous,value,pending:true,edit:crypto.randomUUID()}));
+    localStorage.setItem(cloudEntry(identity.id,key),JSON.stringify({...previous,value,fill:kind==='fill',pending:true,edit:crypto.randomUUID()}));
     buttonLabel('待同步');
     scheduleSync();
   }else{
@@ -597,7 +678,7 @@ async function api(path,body){
   return result;
 }
 function scheduleSync(delay=250){clearTimeout(syncTimer);syncTimer=setTimeout(sync,delay);}
-function mergeCloud(id,marks,sent={}){
+function mergeCloud(id,marks,sent={},skipped=[]){
   let conflicts=0, changed=false;
   for(const key of keys){
     const local=cached(key,id),[remote,rev]=marks[key]??[null,0];
@@ -607,7 +688,12 @@ function mergeCloud(id,marks,sent={}){
     }
     let next;
     if(local.pending){
-      if(local.value===remote)next={value:remote,base:rev};
+      if(skipped.includes(key) && local.edit===sent[key]?.edit){
+        next={value:remote,base:rev};
+        for(const step of recordUndo){
+          if(step.kind==='fill')step.changes=step.changes.filter(change=>change.key!==key);
+        }
+      }else if(local.value===remote)next={value:remote,base:rev};
       else if(sent[key]?.edit && sent[key].edit!==local.edit && sent[key].value===remote){
         next={...local,base:rev,conflict:false};
       }else if(local.base!==rev){next={...local,conflict:true,remote,rev};conflicts++;}
@@ -624,9 +710,10 @@ async function sync(){
   try{
     const pending={},sent={};
     for(const key of keys){const e=cached(key,id);if(e.pending&&!e.conflict){pending[key]=[e.value,e.base];sent[key]=e;}}
-    const data=await api(Object.keys(pending).length?'sync':'state',{id,changes:pending});
+    const fill=Object.keys(sent).filter(key=>sent[key].fill);
+    const data=await api(Object.keys(pending).length?'sync':'state',{id,changes:pending,fill});
     if(!sameId(id)||id!==data.id)return;
-    const conflicts=mergeCloud(id,data.marks,sent);
+    const conflicts=mergeCloud(id,data.marks,sent,data.skipped);
     const waiting=keys.some(k=>cached(k,id).pending&&!cached(k,id).conflict);
     buttonLabel(conflicts?'需核对':waiting?'待同步':'');
     if(waiting)scheduleSync(300);
@@ -704,9 +791,12 @@ function showAccount(){
   cloudBody.querySelector('#cloud-state').textContent=statusText||'已连接';
   for(const key of conflicts){
     const row=document.createElement('div'),e=cached(key);
-    const describe=v=>v===null?'未记录':recordNames[v]||(key.startsWith('total-')?v+' 分':'扣 '+v+' 分');
+    const [prefix]=key.split('-');
+    const flag=recordFlags[prefix];
+    const question=flag?key.slice(prefix.length+1):key;
+    const describe=v=>flag?(v===null?'未标记':flag):v===null?'未记录':recordNames[v]||(key.startsWith('total-')?v+' 分':'扣 '+v+' 分');
     row.className='cloud-conflict';
-    row.textContent=key.startsWith('total-')?key.slice(6)+' 总分':entriesByKey.get(key).q.title;
+    row.textContent=key.startsWith('total-')?key.slice(6)+' 总分':entriesByKey.get(question).q.title+(flag?' · '+flag:'');
     for(const local of [true,false]){
       const button=document.createElement('button');button.textContent=(local?'本机 · ':'云端 · ')+describe(local?e.value:e.remote);
       button.onclick=()=>{
