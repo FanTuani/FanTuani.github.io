@@ -430,29 +430,42 @@ main.matrix-scroll{width:100%;max-width:1440px;margin-inline:auto}
 .subject-bar button[aria-pressed=true] {background:#364357;color:#f3f7fc;font-weight:600}
 .subject-bar {position:sticky;top:4px;z-index:4;box-shadow:0 2px 8px #10151c55}
 .subject-bar button[aria-pressed=true]{background:#25463f;color:#8fe2c9}
-body:not([data-subject=math]) :is(#quadratic-toggle,[data-original],.matrix),
-body:not([data-subject=math]) .matrix-scroll .matrix {display:none}
-body:not([data-subject=math]) .rec-cell {opacity:1}
-.other-exams {max-width:1280px;margin:auto;--exam-size:25px}
-.exam-row {display:flex;align-items:center;gap:18px;padding:12px 8px;border-bottom:1px solid #354051}
-.exam-row header {width:110px;text-align:center;flex:none}
-.exam-row header b {display:block;margin-bottom:5px}
-.exam-groups {display:flex;flex-wrap:wrap;gap:8px 16px;flex:1;min-width:0}
-.exam-groups section {max-width:100%}
-.exam-groups strong {display:block;font-size:12px;font-weight:550;color:#adcae4;margin-bottom:4px}
-.exam-cells {display:flex;flex-wrap:wrap;gap:3px}
-.other-exams .exam-cells .cell {width:var(--exam-size);height:var(--exam-size);margin:0;padding:0;font-size:11px;border:1px solid #ffffff18;border-radius:4px}
-.other-exams .exam-cells .cell::after {inset:0}
-@container(max-width:750px){
- .exam-row {display:block;padding:10px 6px}
- .exam-row header {display:flex;align-items:center;justify-content:space-between;width:100%}
- .exam-row header b {margin:0}
- .exam-row .record-total {width:105px}
- .exam-groups {gap:8px}
- .other-exams {--exam-size:calc((100cqw - 39px)/10)}
- .exam-cells .cell {max-width:36px;max-height:36px}
+
+body:not([data-subject=math]) :is(#quadratic-toggle,[data-original]),
+.matrix-scroll .matrix[hidden] {display:none}
+body:not([data-subject=math]) .other-exams .rec-cell {opacity:1}
+.matrix-scroll .matrix.other-exams {
+  --year-width:clamp(50px,5.5cqw,78px);
+  --progress-width:clamp(98px,10cqw,136px);
+  --matrix-pitch:max(21px,calc((100cqw - var(--year-width) - var(--progress-width)) / var(--columns)));
+  --matrix-tile:calc(var(--matrix-pitch) - 3px);
+  width:calc(var(--year-width) + var(--progress-width) + var(--columns) * var(--matrix-pitch));
+}
+.other-exams tbody th {font-size:clamp(13px,1.3cqw,17px)}
+.other-exams .rec-cell {font-size:clamp(10px,calc(var(--matrix-pitch)*.43),12px)}
+.other-exams .rec-cell[data-filled] {font-size:clamp(9px,calc(var(--matrix-pitch)*.38),12px)}
+.other-exams thead .type-heading:last-of-type {white-space:nowrap}
+.other-exams thead .type-heading[colspan="3"] {font-size:11px;padding-inline:0}
+.other-exams .progress,.other-exams thead tr:first-child th:last-child {
+  position:sticky;right:0;z-index:1;background:var(--panel);border-left:1px solid var(--line)
+}
+@media(max-width:850px){
+ .matrix-scroll .matrix.other-exams {--matrix-pitch:30px;--year-width:44px;--progress-width:78px}
+ .matrix-scroll .other-exams tbody :is(td,th){height:34px}
+ .other-exams .score-heading :is(.score-careless,.score-learned){font-size:8px}
+ .other-exams .score-heading .score-actual{font-size:10px}
+ .other-exams .score-heading{grid-template-columns:26px auto}
+ .other-exams .score-actual{font-size:13px}
 }
 @media(max-width:400px){.subject-bar button{padding:7px 13px}}
+.other-exams thead b {font-weight:inherit}
+@media(max-width:1150px){
+ body:not([data-subject=math]) main.matrix-scroll {padding-inline:0}
+ .other-exams thead :is(.type-heading,.subject-heading) b {
+   display:inline-block;position:sticky;left:calc(var(--year-width) + 6px);right:calc(var(--progress-width) + 6px)
+ }
+ .other-exams :is(th[scope=row],th[scope=col],td.progress){z-index:2}
+}
 </style><body><span id="record-notice" role="status"></span><div class="record-actions"><button type="button" id="quadratic-toggle" aria-label="高亮二次型相关题目" aria-pressed="false">二次型</button><button id="cloud-open" type="button">云保存</button></div><dialog id="cloud-dialog" aria-labelledby="cloud-title" aria-describedby="cloud-description"><header><strong id="cloud-title">云保存</strong><button data-close-cloud aria-label="关闭">×</button></header><p id="cloud-description">登录后自动保存做题记录，换设备也能继续。</p><div id="cloud-body"></div><div id="cloud-error" role="status"></div></dialog><dialog id="original-dialog" aria-labelledby="original-title"><header><strong id="original-title"></strong><button type="button" id="original-close">关闭</button></header><article id="original-text"></article></dialog>
 <div class="subject-bar" role="group" aria-label="科目">
   <button type="button" data-subject="math">数学二</button>
@@ -726,8 +739,8 @@ window.addEventListener('storage',event=>{
 const examGroups={"cs2026": [["单选", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["综合", [13, 10, 10, 13, 7, 8, 9]]], "pol2026": [["单选", [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]], ["多选", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["分析", [10, 10, 10, 10, 10]]], "en2026": [["完形", [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]], ["阅读", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["新题型", [2, 2, 2, 2, 2]], ["翻译", [15]], ["小作文", [10]], ["大作文", [15]]], "cs2025": [["单选", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["综合", [13, 10, 12, 11, 7, 8, 9]]], "pol2025": [["单选", [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]], ["多选", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["分析", [10, 10, 10, 10, 10]]], "en2025": [["完形", [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]], ["阅读", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["新题型", [2, 2, 2, 2, 2]], ["翻译", [15]], ["小作文", [10]], ["大作文", [15]]], "cs2024": [["单选", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["综合", [13, 10, 13, 10, 7, 8, 9]]], "pol2024": [["单选", [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]], ["多选", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["分析", [10, 10, 10, 10, 10]]], "en2024": [["完形", [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]], ["阅读", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["新题型", [2, 2, 2, 2, 2]], ["翻译", [15]], ["小作文", [10]], ["大作文", [15]]], "cs2023": [["单选", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["综合", [13, 10, 14, 9, 7, 8, 9]]], "pol2023": [["单选", [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]], ["多选", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["分析", [10, 10, 10, 10, 10]]], "en2023": [["完形", [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]], ["阅读", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["新题型", [2, 2, 2, 2, 2]], ["翻译", [15]], ["小作文", [10]], ["大作文", [15]]], "cs2022": [["单选", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["综合", [13, 10, 15, 8, 7, 8, 9]]], "pol2022": [["单选", [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]], ["多选", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["分析", [10, 10, 10, 10, 10]]], "en2022": [["完形", [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]], ["阅读", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["新题型", [2, 2, 2, 2, 2]], ["翻译", [15]], ["小作文", [10]], ["大作文", [15]]], "cs2021": [["单选", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["综合", [15, 8, 15, 8, 7, 8, 9]]], "pol2021": [["单选", [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]], ["多选", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["分析", [10, 10, 10, 10, 10]]], "en2021": [["完形", [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]], ["阅读", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["新题型", [2, 2, 2, 2, 2]], ["翻译", [15]], ["小作文", [10]], ["大作文", [15]]], "cs2020": [["单选", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["综合", [13, 10, 13, 10, 7, 8, 9]]], "pol2020": [["单选", [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]], ["多选", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["分析", [10, 10, 10, 10, 10]]], "en2020": [["完形", [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]], ["阅读", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["新题型", [2, 2, 2, 2, 2]], ["翻译", [15]], ["小作文", [10]], ["大作文", [15]]], "cs2019": [["单选", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["综合", [13, 10, 8, 7, 16, 7, 9]]], "pol2019": [["单选", [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]], ["多选", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["分析", [10, 10, 10, 10, 10]]], "en2019": [["完形", [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]], ["阅读", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["新题型", [2, 2, 2, 2, 2]], ["翻译", [15]], ["小作文", [10]], ["大作文", [15]]], "cs2018": [["单选", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["综合", [13, 12, 8, 15, 8, 7, 7]]], "pol2018": [["单选", [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]], ["多选", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["分析", [10, 10, 10, 10, 10]]], "en2018": [["完形", [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]], ["阅读", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["新题型", [2, 2, 2, 2, 2]], ["翻译", [15]], ["小作文", [10]], ["大作文", [15]]], "cs2017": [["单选", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["综合", [15, 8, 13, 10, 7, 8, 9]]], "pol2017": [["单选", [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]], ["多选", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["分析", [10, 10, 10, 10, 10]]], "en2017": [["完形", [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]], ["阅读", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["新题型", [2, 2, 2, 2, 2]], ["翻译", [15]], ["小作文", [10]], ["大作文", [15]]], "cs2016": [["单选", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["综合", [9, 8, 15, 9, 14, 6, 9]]], "pol2016": [["单选", [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]], ["多选", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["分析", [10, 10, 10, 10, 10]]], "en2016": [["完形", [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]], ["阅读", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["新题型", [2, 2, 2, 2, 2]], ["翻译", [15]], ["小作文", [10]], ["大作文", [15]]], "cs2015": [["单选", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["综合", [15, 8, 13, 10, 9, 6, 9]]], "pol2015": [["单选", [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]], ["多选", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["分析", [10, 10, 10, 10, 10]]], "en2015": [["完形", [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]], ["阅读", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["新题型", [2, 2, 2, 2, 2]], ["翻译", [15]], ["小作文", [10]], ["大作文", [15]]], "cs2014": [["单选", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["综合", [13, 10, 9, 12, 11, 7, 8]]], "pol2014": [["单选", [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]], ["多选", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["分析", [10, 10, 10, 10, 10]]], "en2014": [["完形", [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]], ["阅读", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["新题型", [2, 2, 2, 2, 2]], ["翻译", [15]], ["小作文", [10]], ["大作文", [15]]], "cs2013": [["单选", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["综合", [13, 10, 9, 14, 7, 8, 9]]], "pol2013": [["单选", [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]], ["多选", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["分析", [10, 10, 10, 10, 10]]], "en2013": [["完形", [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]], ["阅读", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["新题型", [2, 2, 2, 2, 2]], ["翻译", [15]], ["小作文", [10]], ["大作文", [15]]], "cs2012": [["单选", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["综合", [10, 13, 11, 12, 7, 8, 9]]], "pol2012": [["单选", [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]], ["多选", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["分析", [10, 10, 10, 10, 10]]], "en2012": [["完形", [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]], ["阅读", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["新题型", [2, 2, 2, 2, 2]], ["翻译", [15]], ["小作文", [10]], ["大作文", [15]]], "cs2011": [["单选", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["综合", [8, 15, 11, 12, 8, 7, 9]]], "pol2011": [["单选", [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]], ["多选", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["分析", [10, 10, 10, 10, 10]]], "en2011": [["完形", [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]], ["阅读", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["新题型", [2, 2, 2, 2, 2]], ["翻译", [15]], ["小作文", [10]], ["大作文", [15]]], "cs2010": [["单选", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["综合", [10, 13, 11, 12, 7, 8, 9]]], "pol2010": [["单选", [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]], ["多选", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["分析", [10, 10, 10, 10, 10]]], "en2010": [["完形", [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]], ["阅读", [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]], ["新题型", [2, 2, 2, 2, 2]], ["翻译", [15]], ["小作文", [10]], ["大作文", [15]]]};
 const examNames = {math:'数学二', cs:'408', pol:'政治', en:'英语二'};
 const mathTable = results.querySelector('table');
-const otherTable = document.createElement('div');
-otherTable.className = 'other-exams record-matrix';
+const otherTable = document.createElement('table');
+otherTable.className = 'matrix record-matrix other-exams';
 results.append(otherTable);
 function examName(year) {
   const id = String(year);
@@ -748,13 +761,54 @@ for (const [year, sections] of Object.entries(examGroups)) {
     }
   }
 }
-function renderExam(p) {
-  let offset = 0;
-  const groups = examGroups[p.year].map(([label, scores]) => {
-    const cells = scores.map(() => recordCell(p, p.questions[offset++])).join('');
-    return '<section><strong>'+label+'</strong><div class="exam-cells">'+cells+'</div></section>';
+const layouts = {
+  cs: [
+    ['单项选择题', [['数据结构',11], ['计算机组成原理',11], ['操作系统',10], ['计算机网络',8]]],
+    ['综合应用题', [['41–47',7]]]
+  ],
+  pol: [
+    ['单项选择题', [['1–16',16]]],
+    ['多项选择题', [['17–33',17]]],
+    ['分析题', [['34–38',5]]]
+  ],
+  en: [
+    ['完形填空', [['1–20',20]]],
+    ['阅读理解', [['Text 1',5], ['Text 2',5], ['Text 3',5], ['Text 4',5], ['新题型',5]]],
+    ['翻译与写作', [['46–48',3]]]
+  ]
+};
+
+function renderMatrix(subject) {
+  const columns = [];
+  const groups = [];
+  const subheads = [];
+  const types = [];
+  const tones = ['choice','fill','essay'];
+  for (const [index,[title,parts]] of layouts[subject].entries()) {
+    const width = parts.reduce((sum,part) => sum + part[1],0);
+    groups.push('<colgroup class="question-columns" span="'+width+'"></colgroup>');
+    const start = index ? ' type-start' : '';
+    const tone = index === layouts[subject].length - 1 ? 'essay' : tones[index];
+    types.push('<th class="type-heading type-'+tone+start+'" scope="colgroup" colspan="'+width+'"><b>'+title+'</b></th>');
+    for (const [part,[name,count]] of parts.entries()) {
+      const band = subheads.length % 2 ? 'linear' : 'calc';
+      const boundary = part ? ' subject-start' : start;
+      subheads.push('<th class="subject-heading subject-'+band+boundary+'" colspan="'+count+'"><span><b>'+name+'</b></span></th>');
+      for (let i=0;i<count;i++) columns.push('lane-'+band+(i ? '' : boundary));
+    }
+  }
+  const firstRow = mathTable.tHead.rows[0];
+  const rows = Object.keys(examGroups).filter(id => id.startsWith(subject)).map(id => {
+    const paper = papers.get(id);
+    const cells = paper.questions.map((q,i) => '<td class="'+columns[i]+'">'+recordCell(paper,q)+'</td>').join('');
+    return '<tr><th scope="row">'+id.slice(-4)+'</th>'+cells+'<td class="progress">'+recordTotal(paper)+'</td></tr>';
   });
-  return '<div class="exam-row"><header><b>'+p.year.slice(-4)+'</b>'+recordTotal(p)+'</header><div class="exam-groups">'+groups.join('')+'</div></div>';
+  otherTable.style.setProperty('--columns',columns.length);
+  otherTable.setAttribute('aria-label',examNames[subject]+'逐题扣分记录');
+  otherTable.innerHTML = '<colgroup class="year-column"></colgroup>'+groups.join('')+
+    '<colgroup class="progress-column"></colgroup><thead><tr>'+firstRow.cells[0].outerHTML+
+    types.join('')+firstRow.lastElementChild.outerHTML+
+    '</tr><tr>'+subheads.join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody>';
 }
 function initializeSubjects() {
   const bar = document.querySelector('.subject-bar');
@@ -769,8 +823,9 @@ function initializeSubjects() {
       button.setAttribute('aria-pressed',String(button.dataset.subject === subject));
     }
     mathTable.hidden = subject !== 'math';
-    otherTable.innerHTML = Object.keys(examGroups).filter(year => year.startsWith(subject))
-      .map(year => renderExam(papers.get(year))).join('');
+    otherTable.hidden = subject === 'math';
+    if (otherTable.hidden) otherTable.replaceChildren();
+    else renderMatrix(subject);
     results.scrollTop = 0;
     results.scrollLeft = 0;
     window.scrollTo(0,0);
