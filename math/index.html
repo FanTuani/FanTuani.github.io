@@ -433,7 +433,7 @@ main.matrix-scroll{width:100%;max-width:1440px;margin-inline:auto}
 body:not([data-subject=math]) :is(#quadratic-toggle,[data-original],.matrix),
 body:not([data-subject=math]) .matrix-scroll .matrix {display:none}
 body:not([data-subject=math]) .rec-cell {opacity:1}
-.other-exams {max-width:1280px;margin:auto;--matrix-tile:25px}
+.other-exams {max-width:1280px;margin:auto;--exam-size:25px}
 .exam-row {display:flex;align-items:center;gap:18px;padding:12px 8px;border-bottom:1px solid #354051}
 .exam-row header {width:110px;text-align:center;flex:none}
 .exam-row header b {display:block;margin-bottom:5px}
@@ -441,7 +441,7 @@ body:not([data-subject=math]) .rec-cell {opacity:1}
 .exam-groups section {max-width:100%}
 .exam-groups strong {display:block;font-size:12px;font-weight:550;color:#adcae4;margin-bottom:4px}
 .exam-cells {display:flex;flex-wrap:wrap;gap:3px}
-.other-exams .exam-cells .cell {width:var(--matrix-tile);height:var(--matrix-tile);margin:0;padding:0;font-size:11px;border:1px solid #ffffff18;border-radius:4px}
+.other-exams .exam-cells .cell {width:var(--exam-size);height:var(--exam-size);margin:0;padding:0;font-size:11px;border:1px solid #ffffff18;border-radius:4px}
 .other-exams .exam-cells .cell::after {inset:0}
 @container(max-width:750px){
  .exam-row {display:block;padding:10px 6px}
@@ -449,7 +449,7 @@ body:not([data-subject=math]) .rec-cell {opacity:1}
  .exam-row header b {margin:0}
  .exam-row .record-total {width:105px}
  .exam-groups {gap:8px}
- .other-exams {--matrix-tile:calc((100cqw - 39px)/10)}
+ .other-exams {--exam-size:calc((100cqw - 39px)/10)}
  .exam-cells .cell {max-width:36px;max-height:36px}
 }
 @media(max-width:400px){.subject-bar button{padding:7px 13px}}
