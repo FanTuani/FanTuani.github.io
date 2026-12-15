@@ -122,13 +122,13 @@ code{font:0.97em ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;over
 @media(max-width:840px){.wrap{height:106px;position:relative;padding-top:10px;align-items:flex-start}.papers{position:absolute;bottom:8px;left:0;right:0}.papers button{flex:1;width:auto;height:34px}.brand{padding-top:3px}.info{gap:4px}.brand .wide{display:none}}
 @media(max-width:450px){#paperName{font-size:13px}.brand{gap:5px}}
 @media(max-width:365px){#paperName{font-size:12px}.info{gap:2px}#timerBtns button{padding:5px}#theme{padding:2px}}
-footer{width:min(1120px,92%);margin:24px auto}footer summary{cursor:pointer;width:max-content}footer p{max-width:620px;margin:10px 0}footer button{font-size:13px;padding:5px 9px}</style>
+#save:empty{display:none}</style>
 <header><div class="wrap"><div class="side brand"><span class="logo">408</span><span id="paperName"></span><div class="papers" role="group" aria-label="切换试卷"><button id="p1" aria-label="王道第一套" title="王道第一套">1</button><button id="p2" aria-label="王道第二套" title="王道第二套">2</button><button id="three" aria-label="王道第三套" title="王道第三套">3</button><button id="p4" aria-label="王道第四套" title="王道第四套">4</button><button id="p5" aria-label="王道第五套" title="王道第五套">5</button><button id="p6" aria-label="王道第六套" title="王道第六套">6</button><button id="wang" aria-label="王道第七套" title="王道第七套">7</button><button id="p8" aria-label="王道第八套" title="王道第八套">8</button></div><span class="sub wide">2027　全卷 · 150 分</span></div><div class="side info"><span class="side time"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span id="clock">00:00</span></span><div id="timerBtns" role="group" aria-label="计时控制"><button id="pause"></button><button id="resetTime" title="重置计时，保留答案和标记"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/></svg>重置</button></div><button id="theme"></button></div></div></header>
 <div class="parts"><button id="mc">选择题 · 80 分</button><button id="essay">综合应用题 · 70 分</button><b id="overall"></b></div><main><section><article><div class="row"><h1><b id="num"></b><span id="subject"></span><small id="points">2 分</small></h1><div class="side toolbar"><button id="sourceBtn"><svg viewBox="0 0 24 24"><path d="M4 9V4H9M15 4H20V9M4 15V20H9M15 20H20V15M7 10H17M7 14H14"/></svg>原题</button><button id="flag"></button></div></div>
 <div id="stem"></div><div id="opts"></div><div id="writing" hidden><div class="row"><label for="draft">我的作答</label><label class="sub"><input id="offline" type="checkbox"> 已在纸上作答</label></div><textarea rows="6" id="draft" spellcheck="false" placeholder="可输入解题步骤、代码或笔记"></textarea></div><div id="result" hidden></div>
 <label class="row" hidden id="grading">本题自评<select id="mark"></select></label><nav><button id="prev" class="border"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>上一题</button><button id="clear">清除选择</button><button id="next" class="primary"></button></nav></article>
-<div class="foot sub">按 A – D 选择　 ·　← → 切换题目　 ·　F 标记</div></section>
-<aside><div id="score" hidden></div><div class="row"><h2>答题卡</h2><span class="sub" id="progress"></span></div><div class="track"><div id="bar"></div></div><div id="grid"></div><div id="legend"></div><button id="finish" class="primary"></button><div id="save" class="sub" style="text-align:center;margin-top:10px"></div></aside></main><footer class="sub"><details><summary>隐私与答题统计</summary><p>进度保存在当前浏览器。本站用随机浏览器编号统计使用人数，记录各套选择、综合题作答状态、自评分、得分和用时。综合题草稿仅存本机。更换浏览器或清除存储会产生新编号。</p><div class="side"><button id="opt408" class="border"></button><button id="del408" class="border">删除统计记录</button></div><p id="privacyNote"></p></details></footer>
+</section>
+<aside><div id="score" hidden></div><div class="row"><h2>答题卡</h2><span class="sub" id="progress"></span></div><div class="track"><div id="bar"></div></div><div id="grid"></div><div id="legend"></div><button id="finish" class="primary"></button><div id="save" class="sub" style="text-align:center;margin-top:10px"></div></aside></main>
 <dialog id="sourceDialog" aria-labelledby="sourceTitle"><div class="row"><h2 id="sourceTitle"></h2><button class="border" id="closeSource">关闭</button></div><div id="scan"></div><small>《2027 年计算机专业基础综合考试冲刺模拟题》试题册　·　点击图片可放大或还原</small></dialog>
 <dialog id="ask"><h2 id="title"></h2><p id="desc"></p><div class="row"><button id="cancel" class="border">取消</button><button id="yes" class="primary"></button></div></dialog>
 <script>
@@ -202,7 +202,7 @@ function showBig(){
 }
 $('draft').oninput=()=>{s.a[s.i]=$('draft').value;progress()};
 $('offline').onchange=()=>{s.offline[s.i]=$('offline').checked;progress()};
-$('mark').onchange=()=>{s.marks[s.i]=$('mark').value===''?null:Number($('mark').value);progress()};
+$('mark').onchange=()=>{s.marks[s.i]=$('mark').value===''?null:Number($('mark').value);if(!s.tallied&&s.marks.every(x=>x!==null)){s.tallied=true;total('grade')}progress()};
 function scanBig(sol){
  if(sol&&!s.done)return;
  const q=essays[paper][s.i];
@@ -218,9 +218,9 @@ for(const id of ['stem','result'])$(id).addEventListener('click',e=>{
  $('sourceDialog').showModal();$('scan').scrollTo(0,0);$('sourceDialog').scrollTo(0,0);
 });
 function store(){
- record408();
+
  (big?bigs:sessions)[paper]=s;
- $('save').textContent=write(keys[paper]+(big?'.big':''),s)?'进度已保存在此浏览器':'浏览器禁止保存，请勿关闭页面';
+ $('save').textContent=write(keys[paper]+(big?'.big':''),s)?'':'浏览器禁止保存，请勿关闭页面';
 }
 function switchTo(id,mode=big){
  if(paper===id&&mode===big)return;
@@ -272,7 +272,7 @@ document.documentElement.classList.toggle('big',big);
 $('mc').setAttribute('aria-pressed',!big);$('essay').setAttribute('aria-pressed',big);
 $('writing').hidden=!big;$('grading').hidden=true;
 $('points').textContent=(big?essays[paper][s.i].points:2)+' 分';
-document.querySelector('.foot').hidden=big;
+
 document.querySelector('#sourceDialog small').textContent='点击图片可放大或还原';
 (big?bigs:sessions)[paper]=s;summary();
 for(const id of Object.keys(bank))$(id).setAttribute('aria-pressed',String(id===paper));
@@ -306,59 +306,17 @@ function confirmAction(){$('ask').dataset.mode='exam';if(big){
  $('desc').textContent=s.done?'清除当前综合题的答案、标记、自评和用时，保留选择题进度。':'已答 '+s.a.filter((_,j)=>filled(j)).length+' / 7 题。提交后锁定综合题答案，可查看解析并逐题自评。选择题不受影响。';
  $('yes').textContent=s.done?'重新开始':'提交综合题';$('ask').showModal();return}$('title').textContent=label[paper]+' · '+(s.done?'重新作答？':'确认交卷？');$('desc').textContent=s.done?'仅清除当前选择题的答案、标记和成绩并重新计时。综合题进度保留。':'已答 '+answered()+' 题，标记 '+s.f.filter(Boolean).length+' 题。'+(answered()<40?'还有 '+(40-answered())+' 题未答，按 0 分计。':'')+'交卷后可查看解析，不能修改答案。';$('yes').textContent=s.done?'重新开始':'确认交卷';$('ask').showModal()}
 $('finish').onclick=confirmAction;$('cancel').onclick=()=>$('ask').close();
-$('yes').onclick=()=>{$('ask').close();tick();if($('ask').dataset.mode==='timer'){s.ms=0;start=Date.now();tick();store();return}if(big){if(s.done){s={...newBig(),dark:s.dark};tick()}else s.done=true;go(0);return}if(s.done){s={...blank(),dark:s.dark};tick();go(0)}else{s.done=true;go(Math.max(0,questions.findIndex((_,j)=>!correct(j))));if(innerWidth<=760)$('score').scrollIntoView()}};
-addEventListener('keydown',e=>{if(e.target.matches("textarea,input,select")||e.metaKey||e.altKey||e.ctrlKey||$('ask').open||$('sourceDialog').open||e.repeat)return;let k=e.key.toUpperCase();if(!big&&/^[ABCD]$/.test(k))pick(k);if(k==='F')$('flag').click();if(k==='ARROWLEFT'||k==='ARROWRIGHT'){e.preventDefault();go(s.i+(k==='ARROWLEFT'?-1:1))}});
-const visitorKey='wd408.visitor.v1', optKey='wd408.optout.v1',endpoint='https://ricequakes.top:22722/408/api/';
-let visitor=read(visitorKey),off=read(optKey)??(navigator.globalPrivacyControl===true||navigator.doNotTrack==='1'),blocked=false;
-const sent=new Map(),pending=new Map();
-async function post408(route,payload){
- try{return (await fetch(endpoint+route,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',referrerPolicy:'no-referrer',keepalive:true,body:JSON.stringify(payload),signal:AbortSignal.timeout(9000)})).ok}catch{return false}
+$('yes').onclick=()=>{$('ask').close();tick();if($('ask').dataset.mode==='timer'){s.ms=0;start=Date.now();tick();store();return}if(big){if(s.done){s={...newBig(),dark:s.dark};tick()}else {s.done=true;total("essay")}go(0);return}if(s.done){s={...blank(),dark:s.dark};tick();go(0)}else{s.done=true;total("mc");go(Math.max(0,questions.findIndex((_,j)=>!correct(j))));if(innerWidth<=760)$('score').scrollIntoView()}};
+addEventListener('keydown',e=>{if(e.target.matches("textarea,input,select")||e.metaKey||e.altKey||e.ctrlKey||$('ask').open||$('sourceDialog').open||e.repeat)return;let k=/^Numpad[1-4]$/.test(e.code)?e.code.slice(-1):e.key.toUpperCase();if(!big&&/^[ABCD1-4]$/.test(k)){e.preventDefault();pick(letters[Number(k)-1]||k)}if(k==='F')$('flag').click();if(k==='ARROWLEFT'||k==='ARROWRIGHT'){e.preventDefault();go(s.i+(k==='ARROWLEFT'?-1:1))}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){tick();store()}});
+function total(event){
+ if(navigator.globalPrivacyControl||navigator.doNotTrack==='1'||read('wd408.optout.v1')===true)return;
+ const d={event};
+ if(event!=='open')d.paper=Object.keys(keys).indexOf(paper)+1;
+ if(event==='mc'||event==='essay')d.minutes=Math.min(1440,Math.round(s.ms/60000));
+ if(event==='mc')d.score=questions.filter((_,j)=>correct(j)).length*2;
+ if(event==='grade')d.score=s.marks.reduce((x,y)=>x+y,0);
+ fetch('https://ricequakes.top:22722/408/api/totals',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',referrerPolicy:'no-referrer',keepalive:true,body:JSON.stringify(d)}).catch(()=>{});
 }
-function record408(){
- if(off||!visitor||blocked)return;
- const k=paper+big,answers=big?s.a.map((_,j)=>filled(j)):s.a.slice(),marks=big?s.marks.slice():null;
- const value={id:visitor,paper:Object.keys(keys).indexOf(paper)+1,part:big?'essay':'mc',answers,marks,done:s.done,score:s.done?(big?(marks.includes(null)?null:marks.reduce((x,y)=>x+y,0)):questions.filter((q,j)=>q.answer===answers[j]).length*2):null,ms:Math.floor(s.ms/1000)*1000};
- const hash=JSON.stringify({...value,ms:Math.floor(value.ms/60000),paused:s.paused});
- if(sent.get(k)===hash)return;
- sent.set(k,hash);
- pending.set(k,{value,hash});
-}
-let sending=false;
-async function flush408(){
- if(off||sending||!visitor)return;
- sending=true;
- try{
-  for(const [k,r] of [...pending]){
-   if(off)break;
-   if(!await post408('progress',r.value))break;
-   if(pending.get(k)===r)pending.delete(k)
-  }
- }finally{sending=false}
-}
-function privacyUI(){
- $('opt408').textContent=off?'开启统计':'关闭统计';$('del408').hidden=!visitor;
-}
-$('opt408').onclick=()=>{
- off=!off;write(optKey,off);pending.clear();sent.clear();
- if(!off)start408();privacyUI();
-};
-$('del408').onclick=async()=>{
- off=true;write(optKey,true);pending.clear();sent.clear();privacyUI();$('del408').disabled=true;
- while(sending)await new Promise(r=>setTimeout(r,150));
- if(await post408('forget',{id:visitor})){
-  visitor=null;write(visitorKey,null);$('privacyNote').textContent='已删除该浏览器的统计记录，本地进度保留。'
- }else $('privacyNote').textContent='已停止统计，删除未完成，请稍后重试。';
- $('del408').disabled=false;privacyUI()
-};
-function start408(){
- if(!off&&!visitor&&crypto.randomUUID){
-  const id=crypto.randomUUID();if(write(visitorKey,id))visitor=id
- }
- privacyUI();record408();flush408()
-}
-setInterval(flush408,2200);
-addEventListener('pagehide',flush408);
-document.addEventListener('visibilitychange',()=>{if(document.hidden){tick();store();flush408()}});
-
-tick();draw();start408()
+tick();draw();total('open')
 </script></html>
